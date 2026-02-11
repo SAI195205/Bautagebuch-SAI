@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Baustellentagebuch – Minimal (PDF)</title>
+  <title>Baustellentagebuch – Minimal</title>
 
   <!-- PDF Library -->
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
@@ -21,7 +21,7 @@
     }
     *{box-sizing:border-box}
     body{margin:0; font-family:var(--sans); background:var(--bg); color:var(--text)}
-    .wrap{max-width:860px; margin:0 auto; padding:18px}
+    .wrap{max-width:900px; margin:0 auto; padding:18px}
     .card{
       background:linear-gradient(180deg, var(--panel2), var(--panel));
       border:1px solid var(--line);
@@ -46,16 +46,19 @@
     button:disabled{opacity:.55; cursor:not-allowed}
     .btn-primary{background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.22)}
     .btn-ghost{background:transparent}
-    .row{display:flex; gap:10px; flex-wrap:wrap}
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:stretch}
     .row > *{flex:1}
     .row .fixed{flex:0 0 170px}
+    @media (max-width:560px){
+      .row .fixed{flex:1}
+    }
+
     .thumbs{
       display:grid; gap:10px; margin-top:10px;
       grid-template-columns: repeat(4, minmax(0,1fr));
     }
     @media (max-width:560px){
       .thumbs{grid-template-columns: repeat(3, minmax(0,1fr));}
-      .row .fixed{flex:1}
     }
     .thumb{
       border:1px solid var(--line); border-radius:12px; overflow:hidden;
@@ -72,8 +75,26 @@
       font-size:12px;
       cursor:pointer;
     }
+
     .status{margin-top:10px; font-size:12px; color:var(--muted)}
     .hint{margin-top:10px; font-size:12px; color:var(--muted); line-height:1.35}
+
+    details summary{
+      list-style:none;
+      user-select:none;
+    }
+    details summary::-webkit-details-marker{display:none;}
+    .summaryBox{
+      cursor:pointer;
+      padding:10px 12px;
+      border:1px solid var(--line);
+      border-radius:12px;
+      background:rgba(255,255,255,.03);
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:10px;
+    }
     .pill{
       display:inline-block;
       padding:4px 8px;
@@ -82,7 +103,26 @@
       font-size:11px;
       color:var(--muted);
       background:rgba(255,255,255,.03);
+      white-space:nowrap;
     }
+    .tiny{font-size:11px; color:var(--muted)}
+    .firmRow{
+      display:grid;
+      grid-template-columns: 1fr 1fr 90px 44px;
+      gap:10px;
+      margin-bottom:10px;
+    }
+    @media (max-width:720px){
+      .firmRow{grid-template-columns: 1fr 1fr 90px 44px;}
+    }
+    @media (max-width:560px){
+      .firmRow{grid-template-columns: 1fr 1fr; }
+      .firmRow .wsel{grid-column:1/2}
+      .firmRow .delBtn{grid-column:2/3}
+      .firmRow .fsel{grid-column:1/3}
+      .firmRow .fname{grid-column:1/3}
+    }
+    .delBtn{width:44px; padding:10px 0; text-align:center}
   </style>
 </head>
 <body>
@@ -91,7 +131,7 @@
       <h1>Baustellentagebuch – Minimal</h1>
       <div class="muted">
         Fotos + Notiz → <span class="pill">PDF</span> → senden.
-        <br><b>Dateiname:</b> <code>YYYYMMDD-HH-MM-Baustellentagebuch.pdf</code> (damit mehrere Einträge/Tag sauber sortieren).
+        <br><b>Dateiname:</b> <code>YYYYMMDD-HH-MM-Baustellentagebuch.pdf</code>
       </div>
 
       <div class="row">
@@ -105,21 +145,26 @@
         </div>
       </div>
 
-      <div class="row">
-        <div>
-          <label>Mitarbeiteranzahl</label>
-          <select id="workers">
-            <option value="">— auswählen —</option>
-            <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
-            <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
-            <option>11</option><option>12</option><option>13</option><option>14</option><option>15</option>
-          </select>
+      <label>Firmen & Mitarbeiter (optional)</label>
+      <details id="firmsPanel">
+        <summary class="summaryBox">
+          <span>Firmenliste öffnen (bis zu 8)</span>
+          <span class="pill" id="firmsCountPill">0/8</span>
+        </summary>
+
+        <div style="margin-top:10px">
+          <div class="tiny" style="margin:0 0 8px 0">
+            Pro Zeile: Firma auswählen + Mitarbeiter. „Sonstige“ → Freitext nutzen.
+          </div>
+
+          <div id="firmsList"></div>
+
+          <div class="row" style="margin-top:10px">
+            <button class="btn-ghost" id="addFirmBtn" type="button">+ Firma hinzufügen</button>
+            <button class="btn-ghost" id="clearFirmsBtn" type="button">Firmen leeren</button>
+          </div>
         </div>
-        <div>
-          <label>Firma/Firmen (optional)</label>
-          <input id="firms" placeholder="z.B. Elektro Müller, Trockenbau Schmidt" />
-        </div>
-      </div>
+      </details>
 
       <label>Fotos (1–8)</label>
       <input id="photos" type="file" accept="image/*" multiple />
@@ -128,19 +173,16 @@
       <label>Notiz</label>
       <textarea id="note" placeholder=""></textarea>
 
-      <!-- Primary PDF actions -->
       <div class="row" style="margin-top:12px">
         <button class="btn-primary" id="pdfMailBtn" type="button">📧 PDF erstellen & senden</button>
         <button class="btn-ghost" id="pdfBtn" type="button">📄 PDF nur herunterladen</button>
       </div>
 
-      <!-- Optional: non-PDF actions -->
       <div class="row" style="margin-top:10px">
         <button class="btn-ghost" id="shareBtn" type="button">📤 Teilen (Text + Fotos)</button>
         <button class="btn-ghost" id="mailBtn" type="button">✉️ Mail öffnen (ohne Anhänge)</button>
       </div>
 
-      <!-- Helpers -->
       <div class="row" style="margin-top:10px">
         <button class="btn-ghost" id="locWeatherBtn" type="button">📍🌤 Standort/Wetter holen</button>
         <button class="btn-ghost" id="insertTimeBtn" type="button">+ Uhrzeit einfügen</button>
@@ -160,27 +202,43 @@
   const el = (id)=>document.getElementById(id);
   const status = (msg)=>{ el("status").textContent = msg || ""; };
 
-  // Photo rules
-  const RECOMMENDED_MIN = 5; // Hinweis
-  const HARD_MIN = 1;        // muss
-  const MAX = 8;
+  // --- Config ---
+  const RECOMMENDED_MIN = 5;
+  const HARD_MIN = 1;
+  const MAX_PHOTOS = 8;
 
-  // storage keys
-  const KEY_TO = "bb_to_v2";
-  const KEY_WORKERS = "bb_workers_v2";
-  const KEY_FIRMS = "bb_firms_v2";
+  const MAX_FIRMS = 8;
 
+  const PRESET_FIRMS = [
+    "P&M",
+    "Filter",
+    "Santos",
+    "Listringhaus",
+    "Ossenberg",
+    "Knips",
+    "Schwartpaul",
+    "Degenhart",
+    "Ross",
+    "Ribbert"
+  ];
+  const OTHER_VALUE = "__OTHER__";
+
+  // --- Storage keys ---
+  const KEY_TO = "bb_to_v3";
+  const KEY_FIRMS_LIST = "bb_firms_list_v3";
+
+  // --- Time helpers ---
   function pad(n){ return String(n).padStart(2,"0"); }
-
-  // Date/time formats:
-  // - subject: DD.MM.YYYY HH:MM
-  // - fileDate: YYYYMMDD-HH-MM
   function stamp(){
     const d = new Date();
     const date = `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`;
     const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
     const fileDate = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}-${pad(d.getMinutes())}`;
     return { date, time, fileDate };
+  }
+  function buildSubject(){
+    const s = stamp();
+    return `Baustellentagebuch – ${s.date} ${s.time}`;
   }
 
   function insertAtCursor(text){
@@ -193,34 +251,9 @@
     ta.focus();
   }
 
-  function buildMetaBlock(){
-    const workers = el("workers").value.trim();
-    const firms = el("firms").value.trim();
-    const parts = [];
-    if(workers) parts.push(`Mitarbeiter: ${workers}`);
-    if(firms) parts.push(`Firmen: ${firms}`);
-    return parts.join("   |   ");
-  }
-
-  function buildSubject(){
-    const s = stamp();
-    return `Baustellentagebuch – ${s.date} ${s.time}`;
-  }
-
-  function buildPlainText(){
-    const meta = buildMetaBlock();
-    const note = (el("note").value || "").trim() || "—";
-    return (meta ? `${meta}\n\n` : "") + note;
-  }
-
-  // Remember fields
+  // --- Recipient remember ---
   el("to").value = localStorage.getItem(KEY_TO) || "";
-  el("workers").value = localStorage.getItem(KEY_WORKERS) || "";
-  el("firms").value = localStorage.getItem(KEY_FIRMS) || "";
-
   el("to").addEventListener("input", ()=>localStorage.setItem(KEY_TO, el("to").value.trim()));
-  el("workers").addEventListener("change", ()=>localStorage.setItem(KEY_WORKERS, el("workers").value));
-  el("firms").addEventListener("input", ()=>localStorage.setItem(KEY_FIRMS, el("firms").value.trim()));
 
   el("copyToBtn").addEventListener("click", async ()=>{
     const addr = el("to").value.trim();
@@ -233,7 +266,190 @@
     }
   });
 
-  // Photos state + previews
+  // --- Firms list model ---
+  function loadFirmsList(){
+    try{
+      const raw = localStorage.getItem(KEY_FIRMS_LIST);
+      const arr = raw ? JSON.parse(raw) : [];
+      if(!Array.isArray(arr)) return [];
+      return arr.slice(0, MAX_FIRMS).map(x => ({
+        preset: x?.preset || "",
+        name: x?.name || "",
+        workers: x?.workers || ""
+      }));
+    }catch{
+      return [];
+    }
+  }
+  function saveFirmsList(){
+    localStorage.setItem(KEY_FIRMS_LIST, JSON.stringify(firmsList.slice(0, MAX_FIRMS)));
+  }
+
+  let firmsList = loadFirmsList();
+
+  function firmsUsedCount(){
+    return firmsList.filter(x => (getFirmDisplayName(x) || "").trim()).length;
+  }
+
+  function updateFirmsPill(){
+    const pill = el("firmsCountPill");
+    if(pill) pill.textContent = `${firmsUsedCount()}/${MAX_FIRMS}`;
+  }
+
+  function getFirmDisplayName(item){
+    if(!item) return "";
+    if(item.preset === OTHER_VALUE) return (item.name || "").trim();
+    return (item.preset || "").trim();
+  }
+
+  function firmPresetOptions(selected){
+    const opts = [];
+    opts.push(`<option value="">— Firma —</option>`);
+    for(const f of PRESET_FIRMS){
+      opts.push(`<option value="${escapeHtml(f)}" ${selected===f?"selected":""}>${escapeHtml(f)}</option>`);
+    }
+    opts.push(`<option value="${OTHER_VALUE}" ${selected===OTHER_VALUE?"selected":""}>Sonstige (Freitext)</option>`);
+    return opts.join("");
+  }
+
+  function workerOptions(selected){
+    const opts = [];
+    opts.push(`<option value="">MA</option>`);
+    for(let i=1;i<=30;i++){
+      opts.push(`<option value="${i}" ${String(selected)===String(i)?"selected":""}>${i}</option>`);
+    }
+    return opts.join("");
+  }
+
+  function escapeHtml(str){
+    return String(str)
+      .replaceAll("&","&amp;").replaceAll("<","&lt;")
+      .replaceAll(">","&gt;").replaceAll('"',"&quot;")
+      .replaceAll("'","&#39;");
+  }
+
+  function renderFirms(){
+    const root = el("firmsList");
+    root.innerHTML = "";
+
+    firmsList.forEach((item, idx)=>{
+      const row = document.createElement("div");
+      row.className = "firmRow";
+      row.dataset.idx = String(idx);
+
+      const presetSel = document.createElement("select");
+      presetSel.className = "fsel";
+      presetSel.innerHTML = firmPresetOptions(item.preset);
+
+      const nameInp = document.createElement("input");
+      nameInp.className = "fname";
+      nameInp.placeholder = "Firma eingeben…";
+      nameInp.value = item.name || "";
+
+      const workerSel = document.createElement("select");
+      workerSel.className = "wsel";
+      workerSel.innerHTML = workerOptions(item.workers);
+
+      const delBtn = document.createElement("button");
+      delBtn.className = "btn-ghost delBtn";
+      delBtn.type = "button";
+      delBtn.textContent = "✕";
+
+      // initial state for free text
+      const isOther = (item.preset === OTHER_VALUE);
+      nameInp.style.display = isOther ? "block" : "none";
+
+      presetSel.addEventListener("change", ()=>{
+        const i = Number(row.dataset.idx);
+        firmsList[i].preset = presetSel.value;
+        if(presetSel.value !== OTHER_VALUE){
+          firmsList[i].name = ""; // reset free text when preset chosen
+          nameInp.value = "";
+          nameInp.style.display = "none";
+        } else {
+          nameInp.style.display = "block";
+          nameInp.focus();
+        }
+        saveFirmsList();
+        updateFirmsPill();
+      });
+
+      nameInp.addEventListener("input", ()=>{
+        const i = Number(row.dataset.idx);
+        firmsList[i].name = nameInp.value;
+        saveFirmsList();
+        updateFirmsPill();
+      });
+
+      workerSel.addEventListener("change", ()=>{
+        const i = Number(row.dataset.idx);
+        firmsList[i].workers = workerSel.value;
+        saveFirmsList();
+      });
+
+      delBtn.addEventListener("click", ()=>{
+        const i = Number(row.dataset.idx);
+        firmsList.splice(i, 1);
+        saveFirmsList();
+        renderFirms();
+        updateFirmsPill();
+      });
+
+      row.appendChild(presetSel);
+      row.appendChild(nameInp);
+      row.appendChild(workerSel);
+      row.appendChild(delBtn);
+
+      root.appendChild(row);
+    });
+
+    updateFirmsPill();
+  }
+
+  el("addFirmBtn").addEventListener("click", ()=>{
+    if(firmsList.length >= MAX_FIRMS){
+      status("Maximal 8 Firmen.");
+      return;
+    }
+    firmsList.push({ preset:"", name:"", workers:"" });
+    saveFirmsList();
+    renderFirms();
+    updateFirmsPill();
+  });
+
+  el("clearFirmsBtn").addEventListener("click", ()=>{
+    firmsList = [];
+    saveFirmsList();
+    renderFirms();
+    updateFirmsPill();
+    status("Firmenliste geleert.");
+  });
+
+  // initial render
+  renderFirms();
+
+  function buildFirmsBlockText(){
+    const lines = [];
+    const used = firmsList
+      .map(x => ({ name: getFirmDisplayName(x), workers: (x.workers||"").trim() }))
+      .filter(x => x.name);
+
+    if(!used.length) return "";
+
+    lines.push("Firmen:");
+    for(const f of used){
+      lines.push(`- ${f.name}${f.workers ? ` (${f.workers} MA)` : ""}`);
+    }
+    return lines.join("\n");
+  }
+
+  function buildPlainText(){
+    const firmsBlock = buildFirmsBlockText();
+    const note = (el("note").value || "").trim() || "—";
+    return (firmsBlock ? `${firmsBlock}\n\n` : "") + note;
+  }
+
+  // --- Photos ---
   let files = [];
   const thumbs = el("thumbs");
 
@@ -261,7 +477,7 @@
   function updatePhotoHint(){
     if(files.length === 0){ status(""); return; }
     if(files.length < RECOMMENDED_MIN){
-      status(`${files.length} Foto(s) ausgewählt. Hinweis: empfohlen sind ${RECOMMENDED_MIN}–${MAX}, aber du kannst so senden.`);
+      status(`${files.length} Foto(s) ausgewählt. Hinweis: empfohlen ${RECOMMENDED_MIN}–${MAX_PHOTOS}.`);
     } else {
       status(`${files.length} Foto(s) ausgewählt.`);
     }
@@ -272,9 +488,9 @@
     if(picked.length === 0) return;
 
     const combined = files.concat(picked);
-    if(combined.length > MAX){
-      files = combined.slice(0, MAX);
-      status(`Maximal ${MAX} Fotos. Zusätzliche wurden ignoriert.`);
+    if(combined.length > MAX_PHOTOS){
+      files = combined.slice(0, MAX_PHOTOS);
+      status(`Maximal ${MAX_PHOTOS} Fotos. Zusätzliche wurden ignoriert.`);
     } else {
       files = combined;
     }
@@ -288,11 +504,11 @@
     const to = el("to").value.trim();
     if(requireEmail && !to) return { ok:false, msg:"Bitte Empfänger eintragen." };
     if(files.length < HARD_MIN) return { ok:false, msg:`Bitte mindestens ${HARD_MIN} Foto auswählen.` };
-    if(files.length > MAX) return { ok:false, msg:`Maximal ${MAX} Fotos.` };
+    if(files.length > MAX_PHOTOS) return { ok:false, msg:`Maximal ${MAX_PHOTOS} Fotos.` };
     return { ok:true, to };
   }
 
-  // Auto-prefill note with time + focus
+  // --- Note init ---
   (function(){
     const current = (el("note").value || "").trim();
     if(!current){
@@ -314,7 +530,7 @@
     status("Alles geleert.");
   });
 
-  // --- Standort/Wetter (best-effort) ---
+  // --- Standort/Wetter ---
   const WMO_MAP_DE = {
     0:"klar",1:"heiter",2:"leicht bewölkt",3:"bewölkt",45:"Nebel",48:"Nebel",
     51:"Niesel",53:"Niesel",55:"Niesel",56:"gefrierender Niesel",57:"gefrierender Niesel",
@@ -352,7 +568,7 @@
       return;
     }
     btn.disabled = true;
-    status("Standort/Wetter wird geholt… (Standortfreigabe ggf. bestätigen)");
+    status("Standort/Wetter wird geholt…");
 
     try{
       const pos = await new Promise((resolve, reject)=>{
@@ -392,7 +608,6 @@
     const subject = buildSubject();
     const text = buildPlainText();
 
-    // Best effort: share with files; if not, share text; if not, fallback to mailto (if to set)
     if(navigator.share && navigator.canShare){
       try{
         if(files.length && navigator.canShare({ files })){
@@ -417,7 +632,7 @@
       window.location.href = mailto;
       status("Mail geöffnet (ohne Anhänge).");
     } else {
-      status("Teilen nicht unterstützt auf diesem Gerät. (Empfänger fehlt für Mail-Fallback.)");
+      status("Teilen nicht unterstützt. (Empfänger fehlt für Mail-Fallback.)");
     }
   });
 
@@ -437,7 +652,7 @@
     status("Mail geöffnet (ohne Anhänge).");
   });
 
-  // --- PDF generation ---
+  // --- PDF ---
   async function filesToJpegDataUrls(files, maxWidth = 1400, quality = 0.75) {
     const out = [];
     for (const f of files) {
@@ -459,7 +674,7 @@
   async function buildPdfBlob(){
     const { jsPDF } = window.jspdf;
     const s = stamp();
-    const meta = buildMetaBlock();
+    const firmsBlock = buildFirmsBlockText();
     const noteText = (el("note").value || "").trim() || "—";
 
     const doc = new jsPDF({ unit:"mm", format:"a4" });
@@ -468,26 +683,26 @@
     const m = 14;
     let y = m;
 
-    // Header
     doc.setFont("helvetica","bold"); doc.setFontSize(16);
     doc.text("Baustellentagebuch", m, y); y += 8;
 
     doc.setFont("helvetica","normal"); doc.setFontSize(11);
-    doc.text(`Datum: ${s.date}   Uhrzeit: ${s.time}`, m, y); y += 6;
+    doc.text(`Datum: ${s.date}   Uhrzeit: ${s.time}`, m, y); y += 8;
 
-    if(meta){
-      doc.setFontSize(10);
-      const metaLines = doc.splitTextToSize(meta, W - 2*m);
-      for(const line of metaLines){
+    if(firmsBlock){
+      doc.setFont("helvetica","bold"); doc.setFontSize(11);
+      doc.text("Firmen:", m, y); y += 6;
+
+      doc.setFont("helvetica","normal"); doc.setFontSize(11);
+      const fbLines = doc.splitTextToSize(firmsBlock.replace(/^Firmen:\n?/,""), W - 2*m);
+      for(const line of fbLines){
+        if(y > H - m){ doc.addPage(); y = m; }
         doc.text(line, m, y);
-        y += 5;
+        y += 5.2;
       }
-      y += 2;
-    } else {
       y += 4;
     }
 
-    // Note
     doc.setFont("helvetica","bold"); doc.setFontSize(11);
     doc.text("Notiz:", m, y); y += 6;
 
@@ -500,13 +715,11 @@
     }
     y += 4;
 
-    // Photos
     if(files.length){
       if(y > H - m - 10){ doc.addPage(); y = m; }
       doc.setFont("helvetica","bold"); doc.text("Fotos:", m, y); y += 6;
 
       const imgs = await filesToJpegDataUrls(files, 1400, 0.75);
-
       const gap = 6;
       const colW = (W - 2*m - gap) / 2;
       const imgH = 65;
@@ -516,7 +729,6 @@
         if(y + imgH > H - m){ doc.addPage(); y = m; col = 0; }
         const x = m + col * (colW + gap);
         doc.addImage(dataUrl, "JPEG", x, y, colW, imgH);
-
         col = (col + 1) % 2;
         if(col === 0) y += imgH + 6;
       }
@@ -539,7 +751,6 @@
   }
 
   async function sharePdfOrFallback(pdfFile, subject, body, toEmail){
-    // Try Web Share with PDF file
     if(navigator.share && navigator.canShare){
       try{
         if(navigator.canShare({ files: [pdfFile] })){
@@ -551,7 +762,6 @@
       }
     }
 
-    // Fallback: download + prepare mail (no attachment possible with mailto)
     downloadBlob(pdfFile, pdfFile.name);
 
     if(toEmail){
@@ -561,7 +771,6 @@
         "&body=" + encodeURIComponent(body + "\n\nPDF wurde heruntergeladen – bitte als Anhang hinzufügen.");
       window.location.href = mailto;
     }
-
     return { ok:false, mode:"download+mailto" };
   }
 
@@ -583,13 +792,10 @@
     const { blob, filename, subject } = await buildPdfBlob();
 
     const to = el("to").value.trim();
-    const meta = buildMetaBlock();
-    const note = (el("note").value || "").trim() || "—";
-
     const body =
-      `Im Anhang: ${filename}\n` +
-      (meta ? `${meta}\n` : "") +
-      `\nNotiz:\n${note}`;
+      `Im Anhang: ${filename}\n\n` +
+      (buildFirmsBlockText() ? buildFirmsBlockText() + "\n\n" : "") +
+      `Notiz:\n${(el("note").value || "").trim() || "—"}`;
 
     const pdfFile = new File([blob], filename, { type:"application/pdf" });
 
@@ -601,6 +807,10 @@
       status("PDF heruntergeladen. Mail wurde vorbereitet – bitte PDF als Anhang hinzufügen (falls nicht automatisch).");
     }
   });
+
+  // --- Init hint + firms pill ---
+  updateFirmsPill();
+
 </script>
 </body>
 </html>
