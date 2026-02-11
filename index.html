@@ -3,48 +3,64 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <title>Bautagebuch – Minimal</title>
+  <title>Bautagebuch – Minimal (PDF)</title>
+
+  <!-- PDF Library -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+
   <style>
     :root{
-      --bg:#0b0c0f; --text:#f2f2f2; --muted:#b6bcc6; --line:rgba(255,255,255,.12);
-      --r:14px; --sans: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      --bg:#0b0c0f;
+      --panel:rgba(255,255,255,.04);
+      --panel2:rgba(255,255,255,.06);
+      --text:#f2f2f2;
+      --muted:#b6bcc6;
+      --line:rgba(255,255,255,.12);
+      --r:14px;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
     }
     *{box-sizing:border-box}
     body{margin:0; font-family:var(--sans); background:var(--bg); color:var(--text)}
-    .wrap{max-width:720px; margin:0 auto; padding:18px}
+    .wrap{max-width:820px; margin:0 auto; padding:18px}
     .card{
-      background:linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.03));
-      border:1px solid var(--line); border-radius:var(--r); padding:14px;
+      background:linear-gradient(180deg, var(--panel2), var(--panel));
+      border:1px solid var(--line);
+      border-radius:var(--r);
+      padding:14px;
     }
     h1{font-size:16px; margin:0 0 6px 0}
     .muted{color:var(--muted); font-size:12px; line-height:1.35}
     label{display:block; font-size:12px; color:var(--muted); margin:12px 0 6px}
-    input, textarea, button{
-      width:100%; font:inherit; color:inherit;
+    input, textarea, button, select{
+      width:100%;
+      font:inherit; color:inherit;
       background:rgba(255,255,255,.04);
       border:1px solid var(--line);
       border-radius:12px;
       padding:10px 12px;
       outline:none;
     }
-    textarea{min-height:120px; resize:vertical}
+    textarea{min-height:130px; resize:vertical}
     button{cursor:pointer; background:rgba(255,255,255,.08)}
     button:hover{background:rgba(255,255,255,.12)}
     button:disabled{opacity:.55; cursor:not-allowed}
-    .btn-primary{background:rgba(255,255,255,.12); border-color:rgba(255,255,255,.22)}
+    .btn-primary{background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.22)}
     .btn-ghost{background:transparent}
     .row{display:flex; gap:10px; flex-wrap:wrap}
     .row > *{flex:1}
     .row .fixed{flex:0 0 170px}
     .thumbs{
       display:grid; gap:10px; margin-top:10px;
-      grid-template-columns: repeat(3, minmax(0,1fr));
+      grid-template-columns: repeat(4, minmax(0,1fr));
+    }
+    @media (max-width:560px){
+      .thumbs{grid-template-columns: repeat(3, minmax(0,1fr));}
     }
     .thumb{
       border:1px solid var(--line); border-radius:12px; overflow:hidden;
       background:rgba(255,255,255,.02); position:relative;
     }
-    .thumb img{width:100%; height:110px; object-fit:cover; display:block}
+    .thumb img{width:100%; height:105px; object-fit:cover; display:block}
     .thumb .x{
       position:absolute; top:6px; right:6px;
       border:1px solid var(--line);
@@ -57,17 +73,25 @@
     }
     .status{margin-top:10px; font-size:12px; color:var(--muted)}
     .hint{margin-top:10px; font-size:12px; color:var(--muted); line-height:1.35}
+    .pill{
+      display:inline-block;
+      padding:4px 8px;
+      border:1px solid var(--line);
+      border-radius:999px;
+      font-size:11px;
+      color:var(--muted);
+      background:rgba(255,255,255,.03);
+    }
     code{font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;}
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="card">
-      <h1>Bautagebuch – Minimal</h1>
+      <h1>Bautagebuch – Minimal (PDF)</h1>
       <div class="muted">
-        Ablauf: Notiz reinsprechen + bis zu 8 Fotos → <b>Teilen</b> → Mail auswählen.
-        <br>Datum & Uhrzeit werden automatisch in Betreff/Text gesetzt. Notiz startet mit <b>Uhrzeit –</b>.
-        <br><b>Neu:</b> Button „Standort/Wetter holen“ (optional, wenn Empfang da ist).
+        Notiz reinsprechen + Fotos → <span class="pill">PDF</span> → senden/anhängen.
+        <br>Hinweis: <b>mailto</b> kann keine Anhänge. Deshalb: Wir versuchen zuerst <b>Teilen (PDF)</b>, sonst Download + Mail-Vorlage.
       </div>
 
       <div class="row">
@@ -81,6 +105,22 @@
         </div>
       </div>
 
+      <div class="row">
+        <div>
+          <label>Mitarbeiteranzahl</label>
+          <select id="workers">
+            <option value="">— auswählen —</option>
+            <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+            <option>6</option><option>7</option><option>8</option><option>9</option><option>10</option>
+            <option>11</option><option>12</option><option>13</option><option>14</option><option>15</option>
+          </select>
+        </div>
+        <div>
+          <label>Firma/Firmen (optional)</label>
+          <input id="firms" placeholder="z.B. Elektro Müller, Trockenbau Schmidt" />
+        </div>
+      </div>
+
       <label>Fotos (1–8)</label>
       <input id="photos" type="file" accept="image/*" multiple />
       <div class="thumbs" id="thumbs"></div>
@@ -89,24 +129,20 @@
       <textarea id="note" placeholder=""></textarea>
 
       <div class="row" style="margin-top:12px">
-        <button class="btn-primary" id="shareBtn" type="button">📤 Teilen (mit Anhängen)</button>
-        <button class="btn-ghost" id="mailBtn" type="button">✉️ Mail öffnen (ohne Anhänge)</button>
+        <button class="btn-primary" id="pdfMailBtn" type="button">📧 PDF erstellen & senden</button>
+        <button class="btn-ghost" id="pdfBtn" type="button">📄 PDF nur herunterladen</button>
       </div>
 
       <div class="row" style="margin-top:10px">
         <button class="btn-ghost" id="locWeatherBtn" type="button">📍🌤 Standort/Wetter holen</button>
         <button class="btn-ghost" id="insertTimeBtn" type="button">+ Uhrzeit einfügen</button>
-      </div>
-
-      <div class="row" style="margin-top:10px">
         <button class="btn-ghost" id="clearBtn" type="button">Alles leeren</button>
       </div>
 
       <div class="status" id="status"></div>
 
       <div class="hint">
-        Hinweis: Anhänge gehen am zuverlässigsten über <b>Teilen</b>. <code>mailto:</code> kann technisch keine Anhänge mitschicken.
-        Wenn die Mail-App beim Teilen den Empfänger nicht übernimmt: <b>Empfänger kopieren</b> → in „An:“ einfügen.
+        Tipp: Auf iPhone/Android kannst du die Seite über <b>Teilen → Zum Home-Bildschirm</b> wie eine App ablegen.
       </div>
     </div>
   </div>
@@ -115,42 +151,43 @@
   const el = (id)=>document.getElementById(id);
   const status = (msg)=>{ el("status").textContent = msg || ""; };
 
-  // ---- Soft rule for photos ----
-  const RECOMMENDED_MIN = 5; // Hinweis, nicht blockierend
-  const HARD_MIN = 1;        // mindestens 1 Foto
-  const MAX = 8;             // bis 8 Fotos
+  // Photo rules
+  const RECOMMENDED_MIN = 5; // Hinweis
+  const HARD_MIN = 1;        // muss
+  const MAX = 8;
 
-  const TO_KEY = "bautagebuch_to_minimal_locweather_v1";
+  // storage keys
+  const KEY_TO = "bb_to_v1";
+  const KEY_WORKERS = "bb_workers_v1";
+  const KEY_FIRMS = "bb_firms_v1";
 
-  // ---- Date/Time helpers (DE) ----
   function pad(n){ return String(n).padStart(2,"0"); }
   function stamp(){
     const d = new Date();
-    const dd = pad(d.getDate()), mm = pad(d.getMonth()+1), yyyy = d.getFullYear();
-    const hh = pad(d.getHours()), mi = pad(d.getMinutes());
-    return { date: `${dd}.${mm}.${yyyy}`, time: `${hh}:${mi}` };
-  }
-  function buildSubject(){
-    const s = stamp();
-    return `Bautagebuch – ${s.date} ${s.time}`;
-  }
-  function buildBody(){
-    const s = stamp();
-    const note = el("note").value.trim() || "—";
-    return [
-      `Datum: ${s.date}`,
-      `Uhrzeit: ${s.time}`,
-      ``,
-      `Notiz:`,
-      note,
-      ``,
-      `Fotos: siehe Anhang`
-    ].join("\n");
+    const date = `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`;
+    const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const fileDate = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+    return { date, time, fileDate };
   }
 
-  // ---- Remember recipient ----
-  el("to").value = localStorage.getItem(TO_KEY) || "";
-  el("to").addEventListener("input", ()=>localStorage.setItem(TO_KEY, el("to").value.trim()));
+  function insertAtCursor(text){
+    const ta = el("note");
+    const start = ta.selectionStart ?? ta.value.length;
+    const end = ta.selectionEnd ?? ta.value.length;
+    ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
+    const pos = start + text.length;
+    ta.setSelectionRange(pos, pos);
+    ta.focus();
+  }
+
+  // Remember fields
+  el("to").value = localStorage.getItem(KEY_TO) || "";
+  el("workers").value = localStorage.getItem(KEY_WORKERS) || "";
+  el("firms").value = localStorage.getItem(KEY_FIRMS) || "";
+
+  el("to").addEventListener("input", ()=>localStorage.setItem(KEY_TO, el("to").value.trim()));
+  el("workers").addEventListener("change", ()=>localStorage.setItem(KEY_WORKERS, el("workers").value));
+  el("firms").addEventListener("input", ()=>localStorage.setItem(KEY_FIRMS, el("firms").value.trim()));
 
   el("copyToBtn").addEventListener("click", async ()=>{
     const addr = el("to").value.trim();
@@ -163,7 +200,7 @@
     }
   });
 
-  // ---- Photo handling ----
+  // Photos state + previews
   let files = [];
   const thumbs = el("thumbs");
 
@@ -182,20 +219,17 @@
       d.querySelector(".x").addEventListener("click", ()=>{
         files.splice(idx, 1);
         renderThumbs();
-        updateSoftHint();
+        updatePhotoHint();
       });
       thumbs.appendChild(d);
     });
   }
 
-  function updateSoftHint(){
-    if(files.length === 0){
-      status("");
-      return;
-    }
+  function updatePhotoHint(){
+    if(files.length === 0){ status(""); return; }
     if(files.length < RECOMMENDED_MIN){
-      status(`${files.length} Foto(s) ausgewählt. Hinweis: empfohlen sind ${RECOMMENDED_MIN}–${MAX}, aber du kannst so senden.`);
-    }else{
+      status(`${files.length} Foto(s) ausgewählt. Hinweis: empfohlen sind ${RECOMMENDED_MIN}–${MAX}, aber du kannst so exportieren/senden.`);
+    } else {
       status(`${files.length} Foto(s) ausgewählt.`);
     }
   }
@@ -208,110 +242,54 @@
     if(combined.length > MAX){
       files = combined.slice(0, MAX);
       status(`Maximal ${MAX} Fotos. Zusätzliche wurden ignoriert.`);
-    }else{
+    } else {
       files = combined;
     }
 
     el("photos").value = "";
     renderThumbs();
-    updateSoftHint();
+    updatePhotoHint();
   });
 
-  function validateHard(){
+  function validateBasics(requireEmail){
     const to = el("to").value.trim();
-    if(!to) return { ok:false, msg:"Bitte Empfänger eintragen." };
+    if(requireEmail && !to) return { ok:false, msg:"Bitte Empfänger eintragen." };
     if(files.length < HARD_MIN) return { ok:false, msg:`Bitte mindestens ${HARD_MIN} Foto auswählen.` };
     if(files.length > MAX) return { ok:false, msg:`Maximal ${MAX} Fotos.` };
     return { ok:true, to };
   }
 
-  // ---- Share (best) ----
-  el("shareBtn").addEventListener("click", async ()=>{
-    const v = validateHard();
-    if(!v.ok){ status(v.msg); return; }
-
-    const subject = buildSubject();
-    const body = buildBody();
-
-    if(navigator.share && navigator.canShare){
-      try{
-        if(navigator.canShare({ files })){
-          await navigator.share({ title: subject, text: body, files });
-          status("Teilen geöffnet. Wenn gesendet: optional „Alles leeren“ drücken.");
-          return;
-        }
-      }catch(e){
-        status("Teilen abgebrochen oder nicht möglich.");
-        return;
-      }
+  // Auto-prefill note with time + focus
+  (function(){
+    const current = (el("note").value || "").trim();
+    if(!current){
+      const s = stamp();
+      el("note").value = `${s.time} – `;
     }
+    el("note").focus();
+  })();
 
-    status("Dein Browser kann Anhänge nicht direkt teilen. Es öffnet sich die Mail (ohne Anhänge) – bitte Fotos manuell anhängen.");
-    openMailto(v.to, subject, body);
-  });
-
-  function openMailto(to, subject, body){
-    const mail = `mailto:${encodeURIComponent(to || "")}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    window.location.href = mail;
-  }
-
-  el("mailBtn").addEventListener("click", ()=>{
-    const to = el("to").value.trim();
-    if(!to){ status("Bitte Empfänger eintragen."); return; }
-    status("Mail-App geöffnet (ohne Anhänge). Bitte Fotos manuell anhängen.");
-    openMailto(to, buildSubject(), buildBody());
-  });
-
-  // ---- Insert helper text at cursor ----
-  function insertAtCursor(text){
-    const ta = el("note");
-    const start = ta.selectionStart ?? ta.value.length;
-    const end = ta.selectionEnd ?? ta.value.length;
-    ta.value = ta.value.slice(0, start) + text + ta.value.slice(end);
-    const pos = start + text.length;
-    ta.setSelectionRange(pos, pos);
-    ta.focus();
-  }
-
-  // ---- Insert time button ----
   el("insertTimeBtn").addEventListener("click", ()=>{
     const s = stamp();
     insertAtCursor(`${s.time} – `);
     status("Uhrzeit eingefügt.");
   });
 
-  // ---- Standort/Wetter holen (C-Variante) ----
-  // Wetter: Open-Meteo (kein Key), Ort: OpenStreetMap Nominatim (best-effort)
-  // Wenn Ort-Abfrage blockt: fallback auf Koordinaten.
+  el("clearBtn").addEventListener("click", ()=>{
+    files = [];
+    renderThumbs();
+    el("note").value = `${stamp().time} – `;
+    el("note").focus();
+    status("Alles geleert.");
+  });
+
+  // --- Standort/Wetter (best-effort) ---
   const WMO_MAP_DE = {
-    0: "klar",
-    1: "heiter",
-    2: "leicht bewölkt",
-    3: "bewölkt",
-    45: "Nebel",
-    48: "Nebel",
-    51: "Niesel",
-    53: "Niesel",
-    55: "Niesel",
-    56: "gefrierender Niesel",
-    57: "gefrierender Niesel",
-    61: "Regen",
-    63: "Regen",
-    65: "starker Regen",
-    66: "gefrierender Regen",
-    67: "gefrierender Regen",
-    71: "Schnee",
-    73: "Schnee",
-    75: "starker Schnee",
-    77: "Graupel",
-    80: "Regenschauer",
-    81: "Regenschauer",
-    82: "starke Schauer",
-    85: "Schneeschauer",
-    86: "starke Schneeschauer",
-    95: "Gewitter",
-    96: "Gewitter",
-    99: "Gewitter"
+    0:"klar",1:"heiter",2:"leicht bewölkt",3:"bewölkt",45:"Nebel",48:"Nebel",
+    51:"Niesel",53:"Niesel",55:"Niesel",56:"gefrierender Niesel",57:"gefrierender Niesel",
+    61:"Regen",63:"Regen",65:"starker Regen",66:"gefrierender Regen",67:"gefrierender Regen",
+    71:"Schnee",73:"Schnee",75:"starker Schnee",77:"Graupel",80:"Regenschauer",81:"Regenschauer",82:"starke Schauer",
+    85:"Schneeschauer",86:"starke Schneeschauer",95:"Gewitter",96:"Gewitter",99:"Gewitter"
   };
 
   async function getWeather(lat, lon){
@@ -321,20 +299,19 @@
     const j = await r.json();
     const cw = j.current_weather;
     if(!cw) throw new Error("Keine Wetterdaten");
-    const temp = Math.round(cw.temperature);
-    const code = cw.weathercode;
-    const desc = WMO_MAP_DE[code] || `Code ${code}`;
-    return { temp, desc };
+    return {
+      temp: Math.round(cw.temperature),
+      desc: WMO_MAP_DE[cw.weathercode] || `Code ${cw.weathercode}`
+    };
   }
 
   async function reverseGeocode(lat, lon){
-    // Best-effort, kann je nach Browser/Netz/CORS/Rate-Limit scheitern
     const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`;
-    const r = await fetch(url, { headers: { "Accept": "application/json" } });
-    if(!r.ok) throw new Error("Reverse-Geocode nicht erreichbar");
+    const r = await fetch(url, { headers: { "Accept":"application/json" } });
+    if(!r.ok) throw new Error("Ort nicht auflösbar");
     const j = await r.json();
     const a = j.address || {};
-    return a.city || a.town || a.village || a.hamlet || a.county || a.state || "";
+    return a.city || a.town || a.village || a.hamlet || a.county || "";
   }
 
   el("locWeatherBtn").addEventListener("click", async ()=>{
@@ -343,45 +320,31 @@
       status("Standort wird von diesem Browser nicht unterstützt.");
       return;
     }
-
     btn.disabled = true;
     status("Standort/Wetter wird geholt… (Standortfreigabe ggf. bestätigen)");
 
     try{
       const pos = await new Promise((resolve, reject)=>{
         navigator.geolocation.getCurrentPosition(resolve, reject, {
-          enableHighAccuracy: true,
-          timeout: 12000,
-          maximumAge: 60000
+          enableHighAccuracy:true, timeout:12000, maximumAge:60000
         });
       });
 
       const lat = pos.coords.latitude;
       const lon = pos.coords.longitude;
+      const latShort = (Math.round(lat*1000)/1000).toFixed(3);
+      const lonShort = (Math.round(lon*1000)/1000).toFixed(3);
 
-      // parallel versuchen
-      const [weatherRes, placeRes] = await Promise.allSettled([
+      const [wRes, pRes] = await Promise.allSettled([
         getWeather(lat, lon),
         reverseGeocode(lat, lon)
       ]);
 
       const s = stamp();
-      const latShort = (Math.round(lat * 1000) / 1000).toFixed(3);
-      const lonShort = (Math.round(lon * 1000) / 1000).toFixed(3);
+      const place = (pRes.status==="fulfilled" && pRes.value) ? pRes.value : `${latShort}, ${lonShort}`;
+      const weather = (wRes.status==="fulfilled") ? `${wRes.value.temp}°C ${wRes.value.desc}` : "—";
 
-      let placeText = `Standort: ${latShort}, ${lonShort}`;
-      if(placeRes.status === "fulfilled" && placeRes.value){
-        placeText = `Standort: ${placeRes.value}`;
-      }
-
-      let weatherText = "";
-      if(weatherRes.status === "fulfilled"){
-        weatherText = `Wetter: ${weatherRes.value.temp}°C ${weatherRes.value.desc}`;
-      } else {
-        weatherText = `Wetter: —`;
-      }
-
-      insertAtCursor(`${s.time} – ${placeText} · ${weatherText} – `);
+      insertAtCursor(`${s.time} – Standort: ${place} · Wetter: ${weather} – `);
       status("Standort/Wetter eingefügt.");
     }catch(err){
       status(`Konnte Standort/Wetter nicht holen: ${err.message || err}`);
@@ -390,26 +353,179 @@
     }
   });
 
-  // ---- Clear ----
-  el("clearBtn").addEventListener("click", ()=>{
-    files = [];
-    el("note").value = "";
-    thumbs.innerHTML = "";
+  // --- PDF generation ---
+  async function filesToJpegDataUrls(files, maxWidth = 1400, quality = 0.75) {
+    const out = [];
+    for (const f of files) {
+      const bmp = await createImageBitmap(f);
+      const scale = Math.min(1, maxWidth / bmp.width);
+      const w = Math.round(bmp.width * scale);
+      const h = Math.round(bmp.height * scale);
+
+      const canvas = document.createElement("canvas");
+      canvas.width = w; canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(bmp, 0, 0, w, h);
+
+      out.push({ dataUrl: canvas.toDataURL("image/jpeg", quality), w, h });
+    }
+    return out;
+  }
+
+  function buildMetaBlock(){
+    const workers = el("workers").value.trim();
+    const firms = el("firms").value.trim();
+    const parts = [];
+    if(workers) parts.push(`Mitarbeiter: ${workers}`);
+    if(firms) parts.push(`Firmen: ${firms}`);
+    return parts.join("   |   ");
+  }
+
+  async function buildPdfBlob(){
+    const { jsPDF } = window.jspdf;
     const s = stamp();
-    el("note").value = `${s.time} – `;
-    el("note").focus();
-    status("Alles geleert.");
+    const meta = buildMetaBlock();
+    const noteText = (el("note").value || "").trim() || "—";
+
+    const doc = new jsPDF({ unit:"mm", format:"a4" });
+    const W = doc.internal.pageSize.getWidth();
+    const H = doc.internal.pageSize.getHeight();
+    const m = 14;
+    let y = m;
+
+    // Header
+    doc.setFont("helvetica","bold"); doc.setFontSize(16);
+    doc.text("Bautagebuch", m, y); y += 8;
+
+    doc.setFont("helvetica","normal"); doc.setFontSize(11);
+    doc.text(`Datum: ${s.date}   Uhrzeit: ${s.time}`, m, y); y += 6;
+
+    if(meta){
+      doc.setFontSize(10);
+      const metaLines = doc.splitTextToSize(meta, W - 2*m);
+      for(const line of metaLines){
+        doc.text(line, m, y);
+        y += 5;
+      }
+      y += 2;
+    } else {
+      y += 4;
+    }
+
+    // Note
+    doc.setFont("helvetica","bold"); doc.setFontSize(11);
+    doc.text("Notiz:", m, y); y += 6;
+
+    doc.setFont("helvetica","normal"); doc.setFontSize(11);
+    const lines = doc.splitTextToSize(noteText, W - 2*m);
+    for(const line of lines){
+      if(y > H - m){ doc.addPage(); y = m; }
+      doc.text(line, m, y);
+      y += 5.2;
+    }
+    y += 4;
+
+    // Photos
+    if(files.length){
+      if(y > H - m - 10){ doc.addPage(); y = m; }
+      doc.setFont("helvetica","bold"); doc.text("Fotos:", m, y); y += 6;
+
+      const imgs = await filesToJpegDataUrls(files, 1400, 0.75);
+
+      const gap = 6;
+      const colW = (W - 2*m - gap) / 2;
+      const imgH = 65;
+      let col = 0;
+
+      for(const img of imgs){
+        if(y + imgH > H - m){ doc.addPage(); y = m; col = 0; }
+        const x = m + col * (colW + gap);
+        doc.addImage(img.dataUrl, "JPEG", x, y, colW, imgH);
+
+        col = (col + 1) % 2;
+        if(col === 0) y += imgH + 6;
+      }
+    }
+
+    const blob = doc.output("blob");
+    const filename = `Bautagebuch_${s.fileDate}.pdf`;
+    const subject = `Bautagebuch – ${s.date} ${s.time}`;
+    return { blob, filename, subject };
+  }
+
+  function downloadBlob(blob, filename){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1500);
+  }
+
+  async function sharePdfOrFallback(pdfFile, subject, body, toEmail){
+    // Try Web Share with PDF file
+    if(navigator.share && navigator.canShare){
+      try{
+        if(navigator.canShare({ files: [pdfFile] })){
+          await navigator.share({ title: subject, text: body, files: [pdfFile] });
+          return { ok:true, mode:"share" };
+        }
+      }catch(e){
+        // fall through
+      }
+    }
+
+    // Fallback: download + prepare mail (no attachment possible with mailto)
+    downloadBlob(pdfFile, pdfFile.name);
+
+    if(toEmail){
+      const mailto =
+        "mailto:" + encodeURIComponent(toEmail) +
+        "?subject=" + encodeURIComponent(subject) +
+        "&body=" + encodeURIComponent(body + "\n\nPDF wurde heruntergeladen – bitte als Anhang hinzufügen.");
+      window.location.href = mailto;
+    }
+
+    return { ok:false, mode:"download+mailto" };
+  }
+
+  el("pdfBtn").addEventListener("click", async ()=>{
+    const v = validateBasics(false);
+    if(!v.ok){ status(v.msg); return; }
+
+    status("PDF wird erstellt…");
+    const { blob, filename } = await buildPdfBlob();
+    downloadBlob(blob, filename);
+    status("PDF heruntergeladen.");
   });
 
-  // ---- Auto-prefill note with time (only if empty) + focus ----
-  (function(){
-    const current = (el("note").value || "").trim();
-    if(!current){
-      const s = stamp();
-      el("note").value = `${s.time} – `;
+  el("pdfMailBtn").addEventListener("click", async ()=>{
+    const v = validateBasics(true);
+    if(!v.ok){ status(v.msg); return; }
+
+    status("PDF wird erstellt…");
+    const { blob, filename, subject } = await buildPdfBlob();
+
+    const to = el("to").value.trim();
+    const meta = buildMetaBlock();
+    const note = (el("note").value || "").trim() || "—";
+
+    const body =
+      `Im Anhang: ${filename}\n` +
+      (meta ? `${meta}\n` : "") +
+      `\nNotiz:\n${note}`;
+
+    const pdfFile = new File([blob], filename, { type:"application/pdf" });
+
+    const res = await sharePdfOrFallback(pdfFile, subject, body, to);
+
+    if(res.mode === "share"){
+      status("Teilen geöffnet. PDF sollte als Anhang mitgehen.");
+    } else {
+      status("PDF heruntergeladen. Mail wurde vorbereitet – bitte PDF als Anhang hinzufügen (falls nicht automatisch).");
     }
-    el("note").focus();
-  })();
+  });
 </script>
 </body>
 </html>
