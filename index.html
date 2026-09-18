@@ -126,7 +126,7 @@
       <h1>Baustellentagebuch – Minimal</h1>
       <div class="muted">
         Firmen + Allgemeine Notiz + Fotos → <span class="pill">PDF</span> → senden.
-        <br><b>Dateiname:</b> <code>YYYYMMDD-HH-MM-[Projekt]-Baustellentagebuch.pdf</code>
+        <br><b>Dateiname:</b> <code>YYYY-MM-DD_Bauvorhaben_Bautagebuch.pdf</code>
       </div>
 
       <div class="row">
@@ -164,7 +164,7 @@
         </div>
       </details>
 
-      <label>Fotos (1–8)</label>
+      <label>Fotos (1–12)</label>
       <input id="photos" type="file" accept="image/*" multiple />
       <div class="thumbs" id="thumbs"></div>
 
@@ -203,7 +203,7 @@
   // --- Config ---
   const RECOMMENDED_MIN = 5;
   const HARD_MIN = 1;
-  const MAX_PHOTOS = 8;
+  const MAX_PHOTOS = 12;
 
   const MAX_FIRMS = 8;
 
@@ -232,13 +232,14 @@
     const d = new Date();
     const date = `${pad(d.getDate())}.${pad(d.getMonth()+1)}.${d.getFullYear()}`;
     const time = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const isoDate = `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
     const fileDate = `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}-${pad(d.getMinutes())}`;
-    return { date, time, fileDate };
+    return { date, time, isoDate, fileDate };
   }
   function buildSubject(){
     const s = stamp();
-    const p = (el("project").value || "").trim();
-    return p ? `Baustellentagebuch – ${p} – ${s.date} ${s.time}` : `Baustellentagebuch – ${s.date} ${s.time}`;
+    const p = sanitizeForFilename((el("project").value || "").trim()) || "Bauvorhaben";
+    return `${s.isoDate}_${p}_Bautagebuch`;
   }
 
   function insertAtCursor(text){
@@ -642,9 +643,13 @@
   function sanitizeForFilename(s){
     return String(s || "")
       .trim()
-      .replace(/\s+/g, "_")
-      .replace(/[^\w\-]+/g, "")   // keep letters/numbers/_/-
-      .slice(0, 40);              // avoid super long filenames
+      .replace(/ä/g,"ae").replace(/ö/g,"oe").replace(/ü/g,"ue")
+      .replace(/Ä/g,"Ae").replace(/Ö/g,"Oe").replace(/Ü/g,"Ue").replace(/ß/g,"ss")
+      .replace(/\s+/g, "-")
+      .replace(/[^A-Za-z0-9\-]+/g, "")
+      .replace(/-+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 60);
   }
 
   async function filesToJpegDataUrls(files, maxWidth = 1400, quality = 0.75) {
@@ -658,7 +663,11 @@
       const canvas = document.createElement("canvas");
       canvas.width = w; canvas.height = h;
       canvas.getContext("2d").drawImage(bmp, 0, 0, w, h);
-      out.push(canvas.toDataURL("image/jpeg", quality));
+      out.push({
+        dataUrl: canvas.toDataURL("image/jpeg", quality),
+        width: w,
+        height: h
+      });
     }
     return out;
   }
@@ -724,23 +733,41 @@
       const imgs = await filesToJpegDataUrls(files, 1400, 0.75);
       const gap = 6;
       const colW = (W - 2*m - gap) / 2;
-      const imgH = 65;
-      let col = 0;
+      const maxImgH = 82;
 
-      for(const dataUrl of imgs){
-        if(y + imgH > H - m){
-          doc.addPage(); y = m; col = 0;
+      for(let i = 0; i < imgs.length; i += 2){
+        const pair = imgs.slice(i, i + 2);
+        const sizes = pair.map(img => {
+          const ratio = img.width / img.height;
+          let drawW = colW;
+          let drawH = drawW / ratio;
+          if(drawH > maxImgH){
+            drawH = maxImgH;
+            drawW = drawH * ratio;
+          }
+          return { drawW, drawH };
+        });
+
+        const rowH = Math.max(...sizes.map(s => s.drawH));
+        if(y + rowH > H - m){
+          doc.addPage();
+          y = m;
         }
-        const x = m + col * (colW + gap);
-        doc.addImage(dataUrl, "JPEG", x, y, colW, imgH);
-        col = (col + 1) % 2;
-        if(col === 0) y += imgH + 6;
+
+        pair.forEach((img, j) => {
+          const { drawW, drawH } = sizes[j];
+          const cellX = m + j * (colW + gap);
+          const x = cellX + (colW - drawW) / 2;
+          doc.addImage(img.dataUrl, "JPEG", x, y, drawW, drawH);
+        });
+
+        y += rowH + 6;
       }
     }
 
     const blob = doc.output("blob");
-    const projPart = project ? "-" + sanitizeForFilename(project) : "";
-    const filename = `${s.fileDate}${projPart}-Baustellentagebuch.pdf`;
+    const projectPart = sanitizeForFilename(project) || "Bauvorhaben";
+    const filename = `${s.isoDate}_${projectPart}_Bautagebuch.pdf`;
     const subject = buildSubject();
     return { blob, filename, subject };
   }
